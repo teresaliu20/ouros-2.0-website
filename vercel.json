@@ -43,6 +43,14 @@
     {
       "source": "/deck-staging/logout",
       "destination": "/api/staging?action=logout"
+    },
+    {
+      "source": "/deck-impact-staging",
+      "destination": "/api/impact-staging"
+    },
+    {
+      "source": "/deck-impact-staging/logout",
+      "destination": "/api/impact-staging?action=logout"
     }
   ],
   "headers": [
