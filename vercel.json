@@ -51,6 +51,14 @@
     {
       "source": "/deck-impact-staging/logout",
       "destination": "/api/impact-staging?action=logout"
+    },
+    {
+      "source": "/partnerships",
+      "destination": "/api/partnerships"
+    },
+    {
+      "source": "/partnerships/logout",
+      "destination": "/api/partnerships?action=logout"
     }
   ],
   "headers": [
