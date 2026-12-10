@@ -15,8 +15,12 @@
 //   DECK_NOTIFY_FROM      default "Ouros Deck <onboarding@resend.dev>" (works without DNS setup when the
 //                         Resend account is registered to DECK_NOTIFY_EMAIL)
 //   DECK_NOTIFY_SKIP_DOMAIN default ourosmaterials.com (your own team's views don't email you)
+//   DECK_IMPACT_VIEWERS  optional: comma list of emails or @domains to send to /deck-impact instead (adds to
+//                        the encrypted list in api/_impact-viewers.js). Those viewers are signed in to the impact
+//                        deck (same passcode) and redirected there, on login and on every later visit.
 import { IV, DATA } from "./_staging-data.js";
 import { ASSETS } from "./_deck-assets.js";
+import { IV as VIEWERS_IV, DATA as VIEWERS_DATA } from "./_impact-viewers.js";
 
 export const config = { runtime: "edge" };
 
@@ -41,6 +45,7 @@ export default async function handler(request, context) {
 
   const session = await readSession(request);
   if (!session) return gate(200);
+  if (await isImpactViewer(session.e)) return toImpact(session.e);
 
   // Signed-in check of the email alert setup: /deck?action=test-email
   if (action === "test-email") {
@@ -91,6 +96,7 @@ async function login(request, context) {
   if (context && context.waitUntil) context.waitUntil(notify);
   else await notify;
 
+  if (await isImpactViewer(email)) return toImpact(email);
   const token = await sign({ e: email, x: Date.now() + MAX_AGE * 1000 });
   return new Response(null, {
     status: 303,
@@ -149,6 +155,44 @@ async function serveAsset(name, request, url) {
 }
 
 let cachedHtml;
+// ---------- impact viewers ----------
+// Some investors were sent /deck but should see the impact deck. Only the full deck (cookie ouros_deck) redirects;
+// the generated copies of this file (impact, staging) never do.
+let cachedViewers = null;
+async function impactViewers() {
+  if (cachedViewers) return cachedViewers;
+  let list = [];
+  try {
+    const key = await crypto.subtle.importKey("raw", fromB64(process.env.DECK_KEY), "AES-GCM", false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(VIEWERS_IV) }, key, fromB64(VIEWERS_DATA));
+    list = JSON.parse(new TextDecoder().decode(plain));
+  } catch (e) {
+    console.error("impact viewer list unreadable", e);
+  }
+  list = list.concat((process.env.DECK_IMPACT_VIEWERS || "").split(","));
+  cachedViewers = list.map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+  return cachedViewers;
+}
+
+async function isImpactViewer(email) {
+  if (COOKIE !== "ouros_deck" || !email) return false;
+  const e = String(email).toLowerCase();
+  return (await impactViewers()).some((x) => (x.startsWith("@") ? e.endsWith(x) : e === x));
+}
+
+// Signs the viewer in to /deck-impact (same signing key as long as IMPACT_PASSWORD is unset) and sends them there.
+async function toImpact(email) {
+  const token = await sign({ e: email, x: Date.now() + MAX_AGE * 1000 });
+  return new Response(null, {
+    status: 303,
+    headers: [
+      ["Location", "/deck-impact"],
+      ["Set-Cookie", `ouros_impact=${token}; Path=/; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`],
+      ["Cache-Control", "no-store"],
+    ],
+  });
+}
+
 async function deckHtml() {
   if (cachedHtml) return cachedHtml;
   const key = await crypto.subtle.importKey("raw", fromB64(process.env.DECK_KEY), "AES-GCM", false, ["decrypt"]);
