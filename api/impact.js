@@ -17,6 +17,7 @@
 //   DECK_NOTIFY_SKIP_DOMAIN default ourosmaterials.com (your own team's views don't email you)
 import { IV, DATA } from "./_impact-data.js";
 import { ASSETS } from "./_deck-assets.js";
+import { raiseFor, applyRaise } from "./_raise.js";
 
 export const config = { runtime: "edge" };
 
@@ -63,7 +64,7 @@ export default async function handler(request, context) {
       else await n.catch(() => {});
       headers.append("Set-Cookie", `${SEEN}=1; Path=/; Max-Age=${SEEN_AGE}; HttpOnly; Secure; SameSite=Lax`);
     }
-    return new Response(await deckHtml(), { headers });
+    return new Response(applyRaise(await deckHtml(), await raiseFor(session.e, process.env.DECK_KEY)), { headers });
   } catch (e) {
     console.error("deck decrypt failed", e);
     return new Response("The deck couldn't be opened. Please email " + CONTACT, { status: 500 });

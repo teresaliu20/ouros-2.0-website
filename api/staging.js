@@ -20,6 +20,7 @@
 //                        deck (same passcode) and redirected there, on login and on every later visit.
 import { IV, DATA } from "./_staging-data.js";
 import { ASSETS } from "./_deck-assets.js";
+import { raiseFor, applyRaise } from "./_raise.js";
 import { IV as VIEWERS_IV, DATA as VIEWERS_DATA } from "./_impact-viewers.js";
 
 export const config = { runtime: "edge" };
@@ -68,7 +69,7 @@ export default async function handler(request, context) {
       else await n.catch(() => {});
       headers.append("Set-Cookie", `${SEEN}=1; Path=/; Max-Age=${SEEN_AGE}; HttpOnly; Secure; SameSite=Lax`);
     }
-    return new Response(await deckHtml(), { headers });
+    return new Response(applyRaise(await deckHtml(), await raiseFor(session.e, process.env.DECK_KEY)), { headers });
   } catch (e) {
     console.error("deck decrypt failed", e);
     return new Response("The deck couldn't be opened. Please email " + CONTACT, { status: 500 });
