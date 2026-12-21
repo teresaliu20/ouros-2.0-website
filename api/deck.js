@@ -16,12 +16,15 @@
 //   DECK_IMPACT_VIEWERS  optional: comma list of emails or @domains to send to /deck-impact instead (adds to
 //                        the encrypted list in api/_impact-viewers.js). Those viewers are signed in to the impact
 //                        deck (same passcode) and redirected there, on login and on every later visit.
+//   DECK_EU_VIEWERS   optional: comma list of emails or @domains to send to /deck-eu (no-region deck, its own raise)
+//                     instead (adds to the encrypted list in api/_eu-viewers.js). Same redirect as the impact viewers.
 //   DECK_RAISE_6M     optional: comma list of emails or @domains that see the $6M raise instead of $8M (adds to the
 //                     encrypted list in api/_raise-viewers.js; logic in api/_raise.js).
 import { IV, DATA } from "./_deck-data.js";
 import { ASSETS } from "./_deck-assets.js";
 import { raiseFor, applyRaise } from "./_raise.js";
 import { IV as VIEWERS_IV, DATA as VIEWERS_DATA } from "./_impact-viewers.js";
+import { IV as EU_IV, DATA as EU_DATA } from "./_eu-viewers.js";
 
 export const config = { runtime: "edge" };
 
@@ -46,6 +49,7 @@ export default async function handler(request, context) {
 
   const session = await readSession(request);
   if (!session) return gate(200);
+  if (await isEuViewer(session.e)) return toEu(session.e);
   if (await isImpactViewer(session.e)) return toImpact(session.e);
 
   // Signed-in check of the email alert setup: /deck?action=test-email
@@ -97,6 +101,7 @@ async function login(request, context) {
   if (context && context.waitUntil) context.waitUntil(notify);
   else await notify;
 
+  if (await isEuViewer(email)) return toEu(email);
   if (await isImpactViewer(email)) return toImpact(email);
   const token = await sign({ e: email, x: Date.now() + MAX_AGE * 1000 });
   return new Response(null, {
@@ -189,6 +194,44 @@ async function toImpact(email) {
     headers: [
       ["Location", "/deck-impact"],
       ["Set-Cookie", `ouros_impact=${token}; Path=/; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`],
+      ["Cache-Control", "no-store"],
+    ],
+  });
+}
+
+// ---------- no-region (EU) deck viewers ----------
+// Same pattern as the impact viewers: listed emails / @domains are signed in to /deck-eu and sent there.
+let cachedEu = null;
+async function euViewers() {
+  if (cachedEu) return cachedEu;
+  let list = [];
+  try {
+    if (EU_IV && EU_DATA) {
+      const key = await crypto.subtle.importKey("raw", fromB64(process.env.DECK_KEY), "AES-GCM", false, ["decrypt"]);
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(EU_IV) }, key, fromB64(EU_DATA));
+      list = JSON.parse(new TextDecoder().decode(plain));
+    }
+  } catch (e) {
+    console.error("eu viewer list unreadable", e);
+  }
+  list = list.concat((process.env.DECK_EU_VIEWERS || "").split(","));
+  cachedEu = list.map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+  return cachedEu;
+}
+
+async function isEuViewer(email) {
+  if (COOKIE !== "ouros_deck" || !email) return false;
+  const e = String(email).toLowerCase();
+  return (await euViewers()).some((x) => (x.startsWith("@") ? e.endsWith(x) : e === x));
+}
+
+async function toEu(email) {
+  const token = await sign({ e: email, x: Date.now() + MAX_AGE * 1000 });
+  return new Response(null, {
+    status: 303,
+    headers: [
+      ["Location", "/deck-eu"],
+      ["Set-Cookie", `ouros_eu=${token}; Path=/; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`],
       ["Cache-Control", "no-store"],
     ],
   });

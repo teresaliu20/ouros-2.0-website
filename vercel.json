@@ -37,6 +37,14 @@
       "destination": "/api/impact?action=logout"
     },
     {
+      "source": "/deck-eu",
+      "destination": "/api/eu"
+    },
+    {
+      "source": "/deck-eu/logout",
+      "destination": "/api/eu?action=logout"
+    },
+    {
       "source": "/deck-staging",
       "destination": "/api/staging"
     },
