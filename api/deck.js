@@ -388,8 +388,8 @@ button:hover{background:#E0552B}
 <header><a href="/"><img src="/brand/ouros-logo-primary-black.svg" alt="Ouros Materials"></a><span>Confidential</span></header>
 <main>
   <div>
-    <h1>Rebuilding America's materials <em>frontier.</em></h1>
-    <p class="lede">Our investor deck is private. Enter your email and the passcode we sent you.</p>
+    <h1>Ouros Materials <em>Investor Deck</em></h1>
+    <p class="lede">Enter your email and the passcode we sent you.</p>
   </div>
   <form method="POST" action="/deck" autocomplete="on">
     ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}
