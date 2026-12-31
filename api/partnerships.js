@@ -318,45 +318,37 @@ function gate(status, error = "", email = "") {
 <title>Ouros Materials · Partner Deck</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>
-@font-face{font-family:'Inter';src:url('/fonts/inter-var.woff2') format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:'GeistMono';src:url('/fonts/geist-mono.woff2') format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:'Newsreader';src:url('/fonts/newsreader-var-italic.woff2') format('woff2');font-weight:200 800;font-style:italic;font-display:swap}
+@font-face{font-family:'Deck';src:url('/fonts/deck-tight.woff2') format('woff2');font-weight:100 900;font-display:swap}
 *{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100vh;background:#ECEBE6;color:#121211;font-family:Inter,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
-header,footer{display:flex;justify-content:space-between;align-items:center;padding:28px 40px;font-family:GeistMono,ui-monospace,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7a7872}
-header img{height:22px;width:auto;display:block}
-main{flex:1;display:grid;grid-template-columns:1.1fr 1fr;gap:64px;align-items:center;padding:0 40px 40px;max-width:1240px;width:100%;margin:0 auto}
-h1{font-weight:500;font-size:clamp(40px,5.4vw,76px);line-height:1.02;letter-spacing:-.04em}
-h1 em{font-family:Newsreader,Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em}
-.lede{margin-top:20px;font-size:18px;color:#7a7872;max-width:440px;line-height:1.4}
-form{border-top:1px solid rgba(18,18,17,.16);padding-top:28px;display:flex;flex-direction:column;gap:18px}
-label{font-family:GeistMono,ui-monospace,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7a7872;display:flex;flex-direction:column;gap:8px}
-input{font:inherit;font-family:Inter,sans-serif;font-size:18px;letter-spacing:0;text-transform:none;color:#121211;background:transparent;border:none;border-bottom:1px solid rgba(18,18,17,.3);padding:10px 0;outline:none;border-radius:0}
-input:focus{border-bottom-color:#E0552B}
-button{margin-top:8px;font:inherit;font-size:16px;font-weight:500;background:#121211;color:#ECEBE6;border:none;padding:16px 22px;border-radius:999px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
-button:hover{background:#E0552B}
-.err{color:#E0552B;font-size:14px}
-.fine{font-size:12px;color:#7a7872;line-height:1.5}
-.fine a{color:inherit}
-@media (max-width:820px){main{grid-template-columns:1fr;gap:40px;padding:24px 24px 32px}header,footer{padding:22px 24px}}
-.tpill{display:inline-flex;align-items:center;gap:8px;margin-bottom:22px;font-family:GeistMono,ui-monospace,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;background:#E0552B;color:#fff;padding:7px 14px;border-radius:999px}.tpill:before{content:'';width:6px;height:6px;border-radius:50%;background:#fff}</style></head>
+body{overflow-x:clip;min-height:100vh;min-height:100dvh;background:#0D0D0D;color:#fff;font-family:Deck,Inter,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:40px 24px}
+#field{position:fixed;inset:0;width:100%;height:100%}
+main{position:relative;width:100%;max-width:380px;isolation:isolate}
+main:before{content:"";position:absolute;inset:-70px -110px;background:radial-gradient(closest-side,#0D0D0D 62%,transparent);z-index:-1;pointer-events:none}
+.logo{display:block;width:max-content;margin:0 auto 44px}.logo img{height:50px;width:auto;display:block}
+form{display:flex;flex-direction:column;gap:16px}
+label{font-size:14px;letter-spacing:-.01em;color:#CFD2D5;display:block}
+input{display:block;width:100%;height:50px;margin-top:8px;padding:0 16px;font:inherit;font-size:17px;color:#fff;background:rgba(38,41,44,.92);border:0;border-radius:10px;outline:0;color-scheme:dark}
+input:focus{box-shadow:0 0 0 2px #B6C6D3}
+button{height:52px;margin-top:8px;font:inherit;font-size:17px;font-weight:600;letter-spacing:-.02em;color:#0D0D0D;background:#fff;border:0;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px}
+button:hover{background:#B6C6D3}button:focus-visible{outline:2px solid #B6C6D3;outline-offset:3px}
+button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.err{font-size:14px;line-height:1.4;text-align:center;color:#FFB4A2}
+.fine{margin-top:10px;font-size:13px;line-height:1.5;text-align:center;color:#A6A9AC}.fine a{color:inherit;text-underline-offset:2px}
+@media(max-width:640px){main:before{inset:-60px -24px}}
+</style></head>
 <body>
-<header><a href="/"><img src="/brand/ouros-logo-primary-black.svg" alt="Ouros Materials"></a><span>Partner deck</span></header>
+<canvas id="field" aria-hidden="true"></canvas>
 <main>
-  <div>
-    <span class="tpill">Partnership opportunities</span>
-    <h1>Ouros Materials <em>partner deck.</em></h1>
-    <p class="lede">Enter your email and the passcode we sent you.</p>
-  </div>
+  <a class="logo" href="/"><img src="/brand/ouros-logo-primary-white.svg" alt="Ouros Materials"></a>
   <form method="POST" action="/partnerships" autocomplete="on">
     ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}
     <label>Work email<input type="email" name="email" required autocomplete="email" value="${esc(email)}" ${email ? "" : "autofocus"}></label>
     <label>Passcode<input type="password" name="password" required autocomplete="current-password" ${email ? "autofocus" : ""}></label>
-    <button type="submit"><span>View deck</span><span>→</span></button>
+    <button type="submit">View partnerships deck<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     <p class="fine">Your email is shared with Ouros Materials so we know who has the deck. Need a passcode? <a href="mailto:${CONTACT}">${CONTACT}</a></p>
   </form>
 </main>
-<footer><span>Ouros Materials</span><span>Advanced ceramics, reinvented</span></footer>
+<script src="/scripts/deck-login.js" defer></script>
 </body></html>`,
     { status, headers: htmlHeaders() }
   );
