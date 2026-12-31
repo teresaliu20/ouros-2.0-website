@@ -344,7 +344,7 @@ button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2
     ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}
     <label>Work email<input type="email" name="email" required autocomplete="email" value="${esc(email)}" ${email ? "" : "autofocus"}></label>
     <label>Passcode<input type="password" name="password" required autocomplete="current-password" ${email ? "autofocus" : ""}></label>
-    <button type="submit">View deck<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <button type="submit">View partnerships deck<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     <p class="fine">Your email is shared with Ouros Materials so we know who has the deck. Need a passcode? <a href="mailto:${CONTACT}">${CONTACT}</a></p>
   </form>
 </main>
