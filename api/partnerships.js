@@ -1,4 +1,5 @@
-// GENERATED from api/deck.js by build/make_partner_route.py (ouros-pitch-deck, branch customer-deck). Do not edit by hand.
+// GENERATED from api/deck.js by build/make_partner_route.py (ouros-pitch-deck, branch customer-deck). 
+// Since then edited here directly (sign-in page, PARTNER_NOTIFY); rerunning that script would drop those edits.
 // Partner deck at ourosmaterials.com/partnerships (rewritten here by vercel.json).
 // Uses PARTNER_PASSWORD if set, otherwise DECK_PASSWORD. Own cookie and own media (public/media/partnerships).
 // Visitors enter their email + the shared passcode. On success they get a signed cookie
@@ -14,6 +15,9 @@
 //   DECK_NOTIFY_EMAIL     default teresa@ourosmaterials.com
 //   DECK_NOTIFY_FROM      default "Ouros Deck <onboarding@resend.dev>" (works without DNS setup when the
 //                         Resend account is registered to DECK_NOTIFY_EMAIL)
+//   PARTNER_NOTIFY_EMAIL  also gets the /partnerships emails, as a separate send. Default neil@ourosmaterials.com
+//   PARTNER_NOTIFY_FROM   default "Ouros Deck <deck@ourosmaterials.com>". Resend refuses it until ourosmaterials.com
+//                         is verified there; DECK_NOTIFY_EMAIL's own email is not affected.
 //   DECK_NOTIFY_SKIP_DOMAIN default ourosmaterials.com (your own team's views don't email you)
 //   DECK_IMPACT_VIEWERS  optional: comma list of emails or @domains to send to /deck-impact instead (adds to
 //                        the encrypted list in api/_impact-viewers.js). Those viewers are signed in to the impact
@@ -29,6 +33,8 @@ const SEEN = "ouros_partner_seen";
 const SEEN_AGE = 60 * 60 * 6;
 const MAX_AGE = 60 * 60 * 24 * 30;
 const CONTACT = "teresa@ourosmaterials.com";
+const PARTNER_NOTIFY = "neil@ourosmaterials.com";
+const PARTNER_NOTIFY_SKIP = "@blocksofnobody.com"; // PARTNER_NOTIFY's own visits don't email them
 const enc = new TextEncoder();
 
 export default async function handler(request, context) {
@@ -51,8 +57,10 @@ export default async function handler(request, context) {
   if (action === "test-email") {
     const text = (m) => new Response(m, { headers: { "content-type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     if (!process.env.RESEND_API_KEY) return text("RESEND_API_KEY is not set for this deployment. Add it in Vercel (Production) and redeploy.");
-    const r = await sendEmail(visitOf(session.e, request), "tested email alerts on", true);
-    return text(r.ok ? `Test email sent to ${process.env.DECK_NOTIFY_EMAIL || CONTACT}. Check your inbox (and spam).` : `Resend refused the email (HTTP ${r.status}): ${r.body}`);
+    const r = await sendEmail(visitOf(session.e, request), "tested email alerts on");
+    const p = await sendPartnerEmail(visitOf(session.e, request), "tested email alerts on");
+    const partner = !p ? "" : p.ok ? `\nTest email sent to ${partnerTo()}.` : `\nResend refused the email to ${partnerTo()} (HTTP ${p.status}): ${p.body}`;
+    return text((r.ok ? `Test email sent to ${process.env.DECK_NOTIFY_EMAIL || CONTACT}. Check your inbox (and spam).` : `Resend refused the email (HTTP ${r.status}): ${r.body}`) + partner);
   }
 
   // Signed-in media: /deck?asset=<name>, decrypted from public/media/deck/*.enc
@@ -239,14 +247,29 @@ async function emailNotify(v, verb) {
   if (!process.env.RESEND_API_KEY) return;
   const skip = (process.env.DECK_NOTIFY_SKIP_DOMAIN ?? "ourosmaterials.com").toLowerCase();
   if (skip && v.email.endsWith("@" + skip)) return;
-  const r = await sendEmail(v, verb);
-  if (!r.ok) console.error("deck email failed", r.status, r.body);
+  // Separate sends, so a refusal or error on one never blocks the other.
+  const partner = v.email.endsWith(PARTNER_NOTIFY_SKIP) ? null : sendPartnerEmail(v, verb);
+  for (const s of await Promise.allSettled([sendEmail(v, verb), partner])) {
+    if (s.status === "rejected") console.error("deck email failed", s.reason);
+    else if (s.value && !s.value.ok) console.error("deck email failed", s.value.status, s.value.body);
+  }
 }
 
-async function sendEmail(v, verb) {
+const partnerTo = () => process.env.PARTNER_NOTIFY_EMAIL || PARTNER_NOTIFY;
+
+// Live partner deck only; the generated staging copy of this file (cookie ouros_partner_staging) never sends it.
+async function sendPartnerEmail(v, verb) {
+  if (COOKIE !== "ouros_partner") return null;
+  return sendEmail(v, verb, partnerTo(), process.env.PARTNER_NOTIFY_FROM || "Ouros Deck <deck@ourosmaterials.com>");
+}
+
+async function sendEmail(
+  v,
+  verb,
+  to = process.env.DECK_NOTIFY_EMAIL || CONTACT,
+  from = process.env.DECK_NOTIFY_FROM || "Ouros Deck <onboarding@resend.dev>"
+) {
   const key = process.env.RESEND_API_KEY;
-  const to = process.env.DECK_NOTIFY_EMAIL || CONTACT;
-  const from = process.env.DECK_NOTIFY_FROM || "Ouros Deck <onboarding@resend.dev>";
   const loc = where(v);
   const when = new Date(v.at).toLocaleString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" });
   const r = await fetch("https://api.resend.com/emails", {
