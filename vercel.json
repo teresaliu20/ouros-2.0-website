@@ -67,6 +67,14 @@
     {
       "source": "/partnerships/logout",
       "destination": "/api/partnerships?action=logout"
+    },
+    {
+      "source": "/partnerships-staging",
+      "destination": "/api/partnerships-staging"
+    },
+    {
+      "source": "/partnerships-staging/logout",
+      "destination": "/api/partnerships-staging?action=logout"
     }
   ],
   "headers": [
